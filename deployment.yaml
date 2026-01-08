@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-helloworld
+  namespace: team2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-helloworld
+  template:
+    metadata:
+      labels:
+        app: nginx-helloworld
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest
+        ports:
+        - containerPort: 80
+        env:
+        - name: MESSAGE
+          value: "Hello World from NGINX!"
+        volumeMounts:
+        - name: index-html
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html
+      volumes:
+      - name: index-html
+        configMap:
+          name: nginx-index
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-index
+  namespace: team2
+data:
+  index.html: |
+    <html>
+    <head><title>Hello NGINX</title></head>
+    <body>
+      <h1>Hello World from NGINX!</h1>
+    </body>
+    </html>
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-helloworld
+  namespace: team2
+spec:
+  type: ClusterIP
+  selector:
+    app: nginx-helloworld
+  ports:
+  - port: 80
+    targetPort: 80
